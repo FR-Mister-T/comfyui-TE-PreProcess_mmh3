@@ -53,4 +53,9 @@ to sit next to the DiT. Precomputing separates the two jobs.
 
 ## Rules
 Set the final prompt, sizes, length and references in the precompute workflow: the video workflow takes them from the
-file. LoRA/hooks on the encoder cannot be applied at load time; apply them in the precompute workflow.
+file.
+
+**LoRAs:** diffusion-model LoRAs (turbo/distill, style, character...) are unaffected. Load them on the MODEL in the
+video workflow as usual (`LoraLoaderModelOnly`, or `LoraLoader` with the MMH3 TE Load clip: its clip side is a no-op).
+Only a LoRA that also carries **text-encoder** weights would change the conditioning; those weights must be applied
+to the CLIP in the precompute workflow, before encoding. Hooks / scheduled LoRAs on the text encoder are not supported.

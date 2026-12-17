@@ -50,9 +50,21 @@ def _describe(e):
     return "[%s %s refs=%s T=%s] %r" % (e.get("mode"), geo or "-", e.get("refs"), e.get("tokens"), prompt)
 
 
+class _NullPatcher:
+    """Enough of a ModelPatcher for LoraLoader's metadata call; there are no weights to patch."""
+    forced_hooks = None
+
+    def set_attachments(self, *a, **k):
+        pass
+
+    def get_attachment(self, *a, **k):
+        return None
+
+
 class PrecomputedMMH3Clip:
     """Duck-typed comfy.sd.CLIP. Only tokenize -> encode paths are supported."""
-    patcher = None
+    patcher = _NullPatcher()
+    cond_stage_model = torch.nn.Module()   # no weights: LoRA key mapping finds no text-encoder keys
     use_clip_schedule = False
     apply_hooks_to_conds = None
     layer_idx = None
@@ -82,9 +94,14 @@ class PrecomputedMMH3Clip:
     def set_tokenizer_option(self, name, value):
         self.tokenizer_options[name] = value
 
-    def add_patches(self, *a, **k):
-        raise ValueError("MMH3 TE Load: LoRA / patches cannot be applied to a precomputed text encoding. "
-                         "Apply them in the precompute workflow instead.")
+    def add_patches(self, patches, strength_patch=1.0, strength_model=1.0):
+        # A model+clip LoraLoader also hands the clip the LoRA's diffusion-model patches. Diffusion LoRAs
+        # (turbo, style, character...) are applied to MODEL as usual; nothing here can change the
+        # precomputed conditioning, so the clip side is a no-op.
+        if patches and strength_patch != 0:
+            logging.info("MMH3: LoRA clip strength ignored: the text encoding is precomputed "
+                         "(apply text-encoder LoRAs in the precompute workflow)")
+        return []
 
     def encode(self, text):
         return self.encode_from_tokens(self.tokenize(text))
