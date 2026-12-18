@@ -2,6 +2,7 @@
 
 Precompute MiniMax H3 text-encoder conditioning once, at full precision, then replay it in the video
 workflow without loading any text encoder.
+This mostly to create a robust A/B workflow to have solid and fair comparison between models and lora
 
 ## Install
 Clone into `ComfyUI/custom_nodes/` and restart ComfyUI. No extra dependencies. Needs a ComfyUI build with the native
